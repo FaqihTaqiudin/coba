@@ -1,7 +1,7 @@
 #include <stdio.h>
 
 int tambah(){
-
+asdafasasdsdsadasdsadasdasd;
 }
 
 int main() {

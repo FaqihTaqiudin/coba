@@ -1,5 +1,9 @@
 #include <stdio.h>
 
+int tambah(){
+
+}
+
 int main() {
     int i, harga, total, jumlah;
     

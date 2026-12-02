@@ -1,305 +1,312 @@
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 
-#define MAX_GENRE 100
-#define MAX_NAMA 100
-#define NAMA_FILE "data_genre.dat"
-
+// Struktur data untuk menyimpan genre dan jumlah penjualannya
 typedef struct {
-    char nama[MAX_NAMA];
-    int pembelian;
-} Genre;
+    char genre[50];
+    int terjual;
+} PenjualanBuku;
 
-void bersihkan_buffer() {
-    int c;
-    while ((c = getchar()) != '\n' && c != EOF) {}
+PenjualanBuku daftar[100];
+int jumlahData = 0;
+
+// Pengganti <ctype.h> & <string.h>: mengubah string ke huruf kecil secara manual
+void keHurufKecil(char *dest, const char *src) {
+    int i = 0;
+    while (src[i] != '\0') {
+        if (src[i] >= 'A' && src[i] <= 'Z') {
+            dest[i] = src[i] + 32; // Konversi ASCII huruf besar ke kecil
+        } else {
+            dest[i] = src[i];
+        }
+        i++;
+    }
+    dest[i] = '\0';
 }
 
-void baca_baris(char *buffer, int ukuran) {
-    if (fgets(buffer, ukuran, stdin) != NULL) {
-        buffer[strcspn(buffer, "\n")] = '\0';
+// Pengganti strcpy() dari <string.h>
+void salinString(char *dest, const char *src) {
+    int i = 0;
+    while (src[i] != '\0') {
+        dest[i] = src[i];
+        i++;
     }
+    dest[i] = '\0';
 }
 
-int simpan_ke_file(const Genre *daftar, int jumlah) {
-    FILE *fp = fopen(NAMA_FILE, "wb");
-    if (fp == NULL) {
-        printf("Gagal membuka file '%s' untuk menyimpan data.\n", NAMA_FILE);
-        return 0;
+// Pengganti strcmp() dari <string.h>
+int bandingkanString(const char *s1, const char *s2) {
+    int i = 0;
+    while (s1[i] != '\0' && s2[i] != '\0') {
+        if (s1[i] != s2[i]) {
+            return s1[i] - s2[i];
+        }
+        i++;
     }
-
-    if (fwrite(&jumlah, sizeof(int), 1, fp) != 1) {
-        printf("Gagal menulis jumlah genre ke file.\n");
-        fclose(fp);
-        return 0;
-    }
-
-    if (jumlah > 0 && fwrite(daftar, sizeof(Genre), (size_t)jumlah, fp) != (size_t)jumlah) {
-        printf("Gagal menulis data genre ke file.\n");
-        fclose(fp);
-        return 0;
-    }
-
-    fclose(fp);
-    return 1;
+    return s1[i] - s2[i];
 }
 
-int muat_dari_file(Genre *daftar, int *jumlah) {
-    FILE *fp = fopen(NAMA_FILE, "rb");
-    if (fp == NULL) {
-        return 0;
+// Pengganti strstr() dari <string.h> untuk mencari potongan kata
+int mengandungKata(const char *teks, const char *kata) {
+    if (kata[0] == '\0') return 1;
+    for (int i = 0; teks[i] != '\0'; i++) {
+        int j = 0;
+        while (kata[j] != '\0' && teks[i + j] == kata[j]) {
+            j++;
+        }
+        if (kata[j] == '\0') {
+            return 1; // Ditemukan
+        }
     }
-
-    int n = 0;
-    if (fread(&n, sizeof(int), 1, fp) != 1 || n < 0 || n > MAX_GENRE) {
-        fclose(fp);
-        return 0;
-    }
-
-    if (n > 0 && fread(daftar, sizeof(Genre), (size_t)n, fp) != (size_t)n) {
-        fclose(fp);
-        return 0;
-    }
-
-    *jumlah = n;
-    fclose(fp);
-    return 1;
+    return 0; // Tidak ditemukan
 }
 
-void tampilkan_dan_tentukan_populer(const Genre *daftar, int jumlah) {
-    if (jumlah <= 0) {
-        printf("\nBelum ada data genre yang tersedia.\n");
+// 1. Fungsi Menyimpan Data ke File (Save)
+void simpanKeFile() {
+    FILE *file = fopen("data_penjualan_buku.txt", "w");
+    if (file == NULL) {
+        printf("[Error] Gagal membuka file untuk menyimpan data!\n");
         return;
     }
 
-    int maks = daftar[0].pembelian;
-    int total = 0;
-
-    for (int i = 0; i < jumlah; i++) {
-        total += daftar[i].pembelian;
-        if (daftar[i].pembelian > maks) {
-            maks = daftar[i].pembelian;
-        }
+    for (int i = 0; i < jumlahData; i++) {
+        fprintf(file, "%s|%d\n", daftar[i].genre, daftar[i].terjual);
     }
 
-    printf("\n=== DAFTAR GENRE & JUMLAH PEMBELIAN ===\n");
-    for (int i = 0; i < jumlah; i++) {
-        printf("%d. %-25s : %d pembelian\n", i + 1, daftar[i].nama, daftar[i].pembelian);
-    }
-    printf("Total seluruh pembelian: %d\n", total);
-
-    printf("\n>>> GENRE TERPOPULER (Pembelian tertinggi: %d) <<<\n", maks);
-    for (int i = 0; i < jumlah; i++) {
-        if (daftar[i].pembelian == maks) {
-            printf("- %s\n", daftar[i].nama);
-        }
-    }
+    fclose(file);
+    printf("[Sukses] Data berhasil disimpan ke 'data_penjualan_buku.txt'.\n");
 }
 
-void input_data_baru(Genre *daftar, int *jumlah) {
-    int n = 0;
-    while (1) {
-        printf("\nMasukkan jumlah genre (1 - %d): ", MAX_GENRE);
-        if (scanf("%d", &n) == 1 && n >= 1 && n <= MAX_GENRE) {
-            bersihkan_buffer();
-            break;
-        }
-        printf("Input tidak valid. Masukkan angka antara 1 sampai %d.\n", MAX_GENRE);
-        bersihkan_buffer();
-    }
-
-    for (int i = 0; i < n; i++) {
-        printf("\nGenre ke-%d:\n", i + 1);
-        while (1) {
-            printf("  Nama genre: ");
-            baca_baris(daftar[i].nama, MAX_NAMA);
-            if (strlen(daftar[i].nama) > 0) {
-                break;
-            }
-            printf("  Nama genre tidak boleh kosong.\n");
-        }
-
-        while (1) {
-            printf("  Jumlah pembelian: ");
-            if (scanf("%d", &daftar[i].pembelian) == 1 && daftar[i].pembelian >= 0) {
-                bersihkan_buffer();
-                break;
-            }
-            printf("  Jumlah pembelian harus berupa angka 0 atau lebih.\n");
-            bersihkan_buffer();
-        }
-    }
-
-    *jumlah = n;
-    if (simpan_ke_file(daftar, *jumlah)) {
-        printf("\nData berhasil disimpan ke '%s'.\n", NAMA_FILE);
-    }
-    tampilkan_dan_tentukan_populer(daftar, *jumlah);
-}
-
-void perbarui_data(Genre *daftar, int *jumlah) {
-    if (*jumlah <= 0) {
-        printf("\nData masih kosong. Silakan input data baru terlebih dahulu.\n");
+// 2. Fungsi Memanggil / Memuat Data dari File (Load)
+void muatDariFile() {
+    FILE *file = fopen("data_penjualan_buku.txt", "r");
+    if (file == NULL) {
+        printf("[Info] File 'data_penjualan_buku.txt' belum ada. Memulai dengan data kosong.\n");
         return;
     }
 
-    int pilihan = 0;
-    while (1) {
-        printf("\n=== MENU PERBARUI DATA ===\n");
-        printf("1. Ubah jumlah pembelian (set nilai baru)\n");
-        printf("2. Tambah jumlah pembelian (akumulasi)\n");
-        printf("3. Ubah nama genre\n");
-        printf("4. Tambah genre baru ke daftar\n");
-        printf("5. Kembali ke menu utama\n");
-        printf("Pilih (1-5): ");
-
-        if (scanf("%d", &pilihan) == 1 && pilihan >= 1 && pilihan <= 5) {
-            bersihkan_buffer();
-            break;
-        }
-        printf("Pilihan tidak valid.\n");
-        bersihkan_buffer();
+    jumlahData = 0;
+    while (jumlahData < 100 && 
+           fscanf(file, " %49[^|]|%d\n", daftar[jumlahData].genre, &daftar[jumlahData].terjual) == 2) {
+        jumlahData++;
     }
 
-    if (pilihan == 5) {
+    fclose(file);
+    printf("[Sukses] Berhasil memuat %d data dari 'data_penjualan_buku.txt'.\n", jumlahData);
+}
+
+// 3. Fungsi Input Data Baru
+void tambahData() {
+    if (jumlahData >= 100) {
+        printf("[Peringatan] Kapasitas array penuh!\n");
         return;
     }
 
-    if (pilihan == 4) {
-        if (*jumlah >= MAX_GENRE) {
-            printf("Kapasitas maksimal genre (%d) sudah penuh.\n", MAX_GENRE);
+    char inputGenre[50];
+    int inputJumlah;
+
+    printf("Masukkan nama genre buku: ");
+    scanf(" %49[^\n]", inputGenre);
+
+    // Cek apakah genre sudah ada sebelumnya
+    char cariKecil[50], dataKecil[50];
+    keHurufKecil(cariKecil, inputGenre);
+    for (int i = 0; i < jumlahData; i++) {
+        keHurufKecil(dataKecil, daftar[i].genre);
+        if (bandingkanString(cariKecil, dataKecil) == 0) {
+            printf("[Info] Genre '%s' sudah ada dengan penjualan %d.\n", daftar[i].genre, daftar[i].terjual);
+            printf("Masukkan tambahan penjualan untuk digabungkan: ");
+            scanf("%d", &inputJumlah);
+            daftar[i].terjual += inputJumlah;
+            printf("[Sukses] Total penjualan '%s' sekarang menjadi %d.\n", daftar[i].genre, daftar[i].terjual);
             return;
         }
-        Genre baru;
-        while (1) {
-            printf("Nama genre baru: ");
-            baca_baris(baru.nama, MAX_NAMA);
-            if (strlen(baru.nama) > 0) break;
-            printf("Nama genre tidak boleh kosong.\n");
-        }
-        while (1) {
-            printf("Jumlah pembelian awal: ");
-            if (scanf("%d", &baru.pembelian) == 1 && baru.pembelian >= 0) {
-                bersihkan_buffer();
-                break;
-            }
-            printf("Masukkan angka 0 atau lebih.\n");
-            bersihkan_buffer();
-        }
-        daftar[*jumlah] = baru;
-        (*jumlah)++;
-        if (simpan_ke_file(daftar, *jumlah)) {
-            printf("Genre baru ditambahkan dan disimpan.\n");
-        }
-        tampilkan_dan_tentukan_populer(daftar, *jumlah);
+    }
+
+    printf("Masukkan jumlah buku terjual: ");
+    scanf("%d", &inputJumlah);
+
+    salinString(daftar[jumlahData].genre, inputGenre);
+    daftar[jumlahData].terjual = inputJumlah;
+    jumlahData++;
+
+    printf("[Sukses] Data genre '%s' berhasil ditambahkan.\n", inputGenre);
+}
+
+// 4. Fungsi Menampilkan Semua Data
+void tampilkanData() {
+    if (jumlahData == 0) {
+        printf("\n[Info] Belum ada data penjualan yang tersimpan.\n");
         return;
     }
 
-    printf("\nPilih nomor genre:\n");
-    for (int i = 0; i < *jumlah; i++) {
-        printf("%d. %s (%d pembelian)\n", i + 1, daftar[i].nama, daftar[i].pembelian);
+    printf("\n==============================================\n");
+    printf("No. | %-25s | %s\n", "Genre Buku", "Terjual");
+    printf("----------------------------------------------\n");
+    for (int i = 0; i < jumlahData; i++) {
+        printf("%-3d | %-25s | %d buku\n", i + 1, daftar[i].genre, daftar[i].terjual);
     }
-
-    int idx = 0;
-    while (1) {
-        printf("Nomor genre (1 - %d): ", *jumlah);
-        if (scanf("%d", &idx) == 1 && idx >= 1 && idx <= *jumlah) {
-            bersihkan_buffer();
-            idx -= 1;
-            break;
-        }
-        printf("Nomor tidak valid.\n");
-        bersihkan_buffer();
-    }
-
-    if (pilihan == 1) {
-        int nilai_baru = 0;
-        while (1) {
-            printf("Jumlah pembelian baru untuk '%s': ", daftar[idx].nama);
-            if (scanf("%d", &nilai_baru) == 1 && nilai_baru >= 0) {
-                bersihkan_buffer();
-                break;
-            }
-            printf("Masukkan angka 0 atau lebih.\n");
-            bersihkan_buffer();
-        }
-        daftar[idx].pembelian = nilai_baru;
-    } else if (pilihan == 2) {
-        int tambahan = 0;
-        while (1) {
-            printf("Tambahan pembelian untuk '%s': ", daftar[idx].nama);
-            if (scanf("%d", &tambahan) == 1 && tambahan >= 0) {
-                bersihkan_buffer();
-                break;
-            }
-            printf("Masukkan angka 0 atau lebih.\n");
-            bersihkan_buffer();
-        }
-        daftar[idx].pembelian += tambahan;
-    } else if (pilihan == 3) {
-        char nama_baru[MAX_NAMA];
-        while (1) {
-            printf("Nama baru untuk '%s': ", daftar[idx].nama);
-            baca_baris(nama_baru, MAX_NAMA);
-            if (strlen(nama_baru) > 0) break;
-            printf("Nama genre tidak boleh kosong.\n");
-        }
-        strcpy(daftar[idx].nama, nama_baru);
-    }
-
-    if (simpan_ke_file(daftar, *jumlah)) {
-        printf("Perubahan berhasil disimpan ke '%s'.\n", NAMA_FILE);
-    }
-    tampilkan_dan_tentukan_populer(daftar, *jumlah);
+    printf("==============================================\n");
 }
 
-int main(void) {
-    Genre daftar[MAX_GENRE];
-    int jumlah = 0;
-
-    if (muat_dari_file(daftar, &jumlah)) {
-        printf("Data tersimpan berhasil dimuat dari '%s' (%d genre).\n", NAMA_FILE, jumlah);
-    } else {
-        printf("Belum ada file '%s' atau data masih kosong.\n", NAMA_FILE);
+// 5. Fungsi Searching (Linear Search berdasarkan nama genre)
+void cariData() {
+    if (jumlahData == 0) {
+        printf("[Info] Data masih kosong.\n");
+        return;
     }
 
-    int menu = 0;
-    while (1) {
-        printf("\n=== ANALISIS GENRE BUKU TERPOPULER ===\n");
-        printf("1. Input data genre & pembelian baru\n");
-        printf("2. Panggil & lihat data tersimpan + genre terpopuler\n");
-        printf("3. Perbarui data genre / pembelian\n");
-        printf("4. Keluar\n");
-        printf("Pilih menu (1-4): ");
+    char keyword[50], keywordKecil[50], tempGenre[50];
+    printf("Masukkan nama genre yang dicari: ");
+    scanf(" %49[^\n]", keyword);
+    keHurufKecil(keywordKecil, keyword);
 
-        if (scanf("%d", &menu) != 1) {
-            printf("Input harus berupa angka.\n");
-            bersihkan_buffer();
-            continue;
+    int ditemukan = 0;
+    printf("\n--- Hasil Pencarian ---\n");
+    for (int i = 0; i < jumlahData; i++) {
+        keHurufKecil(tempGenre, daftar[i].genre);
+        if (mengandungKata(tempGenre, keywordKecil)) {
+            printf("- Genre: %s | Terjual: %d buku (Indeks ke-%d)\n", 
+                   daftar[i].genre, daftar[i].terjual, i + 1);
+            ditemukan = 1;
         }
-        bersihkan_buffer();
+    }
+
+    if (!ditemukan) {
+        printf("Genre dengan kata kunci '%s' tidak ditemukan.\n", keyword);
+    }
+}
+
+// 6. Fungsi Mengganti / Edit Data
+void ubahData() {
+    if (jumlahData == 0) {
+        printf("[Info] Data masih kosong.\n");
+        return;
+    }
+
+    tampilkanData();
+    int nomor;
+    printf("Pilih nomor urut data yang ingin diganti (1 - %d): ", jumlahData);
+    scanf("%d", &nomor);
+
+    if (nomor < 1 || nomor > jumlahData) {
+        printf("[Error] Nomor urut tidak valid!\n");
+        return;
+    }
+
+    int idx = nomor - 1;
+    printf("Data saat ini -> Genre: %s | Terjual: %d\n", daftar[idx].genre, daftar[idx].terjual);
+
+    printf("Masukkan nama genre baru: ");
+    scanf(" %49[^\n]", daftar[idx].genre);
+    printf("Masukkan jumlah penjualan baru: ");
+    scanf("%d", &daftar[idx].terjual);
+
+    printf("[Sukses] Data nomor %d berhasil diperbarui!\n", nomor);
+}
+
+// 7. Fungsi Sorting (Bubble Sort berdasarkan jumlah penjualan)
+void urutkanData() {
+    if (jumlahData < 2) {
+        printf("[Info] Data terlalu sedikit untuk diurutkan.\n");
+        return;
+    }
+
+    int pilihan;
+    printf("\nUrutkan berdasarkan jumlah penjualan:\n");
+    printf("1. Terbanyak ke Tersedikit (Descending)\n");
+    printf("2. Tersedikit ke Terbanyak (Ascending)\n");
+    printf("Pilihan: ");
+    scanf("%d", &pilihan);
+
+    for (int i = 0; i < jumlahData - 1; i++) {
+        for (int j = 0; j < jumlahData - i - 1; j++) {
+            int kondisiTukar = 0;
+            if (pilihan == 1 && daftar[j].terjual < daftar[j + 1].terjual) {
+                kondisiTukar = 1;
+            } else if (pilihan == 2 && daftar[j].terjual > daftar[j + 1].terjual) {
+                kondisiTukar = 1;
+            }
+
+            if (kondisiTukar) {
+                PenjualanBuku temp = daftar[j];
+                daftar[j] = daftar[j + 1];
+                daftar[j + 1] = temp;
+            }
+        }
+    }
+
+    printf("[Sukses] Data berhasil diurutkan!\n");
+    tampilkanData();
+}
+
+// 8. Fungsi Menampilkan Genre yang Sedang Tren (Penjualan Tertinggi)
+void tampilkanGenreTren() {
+    if (jumlahData == 0) {
+        printf("\n[Info] Data masih kosong, belum ada genre yang sedang tren.\n");
+        return;
+    }
+
+    // Mencari nilai penjualan tertinggi
+    int maxTerjual = daftar[0].terjual;
+    for (int i = 1; i < jumlahData; i++) {
+        if (daftar[i].terjual > maxTerjual) {
+            maxTerjual = daftar[i].terjual;
+        }
+    }
+
+    if (maxTerjual <= 0) {
+        printf("\n[Info] Belum ada buku yang terjual (semua penjualan bernilai 0).\n");
+        return;
+    }
+
+    printf("\n==============================================\n");
+    printf("       GENRE YANG SEDANG TREN SAAT INI\n");
+    printf("----------------------------------------------\n");
+    for (int i = 0; i < jumlahData; i++) {
+        if (daftar[i].terjual == maxTerjual) {
+            printf(" * %-25s (%d buku terjual)\n", daftar[i].genre, daftar[i].terjual);
+        }
+    }
+    printf("==============================================\n");
+}
+
+int main() {
+    int menu;
+
+    muatDariFile();
+
+    do {
+        printf("\n=== SISTEM PENDATAAN PENJUALAN BUKU ===\n");
+        printf("1. Tambah Data Penjualan Genre\n");
+        printf("2. Tampilkan Semua Data\n");
+        printf("3. Cari Genre (Searching)\n");
+        printf("4. Urutkan Penjualan (Sorting)\n");
+        printf("5. Ganti / Edit Data\n");
+        printf("6. Simpan Data ke File\n");
+        printf("7. Muat Ulang Data dari File\n");
+        printf("8. Lihat Genre Sedang Tren\n");
+        printf("0. Keluar\n");
+        printf("Pilih menu (0-8): ");
+        scanf("%d", &menu);
 
         switch (menu) {
-            case 1:
-                input_data_baru(daftar, &jumlah);
+            case 1: tambahData(); break;
+            case 2: tampilkanData(); break;
+            case 3: cariData(); break;
+            case 4: urutkanData(); break;
+            case 5: ubahData(); break;
+            case 6: simpanKeFile(); break;
+            case 7: muatDariFile(); break;
+            case 8: tampilkanGenreTren(); break;
+            case 0: 
+                printf("Menyimpan perubahan terakhir...\n");
+                simpanKeFile();
+                printf("Program selesai. Terima kasih!\n"); 
                 break;
-            case 2:
-                if (muat_dari_file(daftar, &jumlah)) {
-                    tampilkan_dan_tentukan_populer(daftar, jumlah);
-                } else {
-                    printf("Tidak dapat memuat data dari '%s'.\n", NAMA_FILE);
-                }
-                break;
-            case 3:
-                perbarui_data(daftar, &jumlah);
-                break;
-            case 4:
-                printf("Program selesai. Sampai jumpa!\n");
-                return 0;
-            default:
-                printf("Pilihan menu tidak tersedia.\n");
-                break;
+            default: 
+                printf("[Error] Pilihan menu tidak tersedia.\n");
         }
-    }
+    } while (menu != 0);
+
+    return 0;
 }

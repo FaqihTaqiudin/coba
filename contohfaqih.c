@@ -1,16 +1,12 @@
 #include <stdio.h>
 
-// Struktur data untuk menyimpan genre dan jumlah penjualannya
-typedef struct {
-    char genre[50];
-    int terjual;
-} PenjualanBuku;
-
-PenjualanBuku daftar[100];
+// Menggunakan dua array biasa (parallel array) sebagai pengganti struct
+char genre[100][50];
+int terjual[100];
 int jumlahData = 0;
 
 // Pengganti <ctype.h> & <string.h>: mengubah string ke huruf kecil secara manual
-void keHurufKecil(char *dest, const char *src) {
+void keHurufKecil(char dest[], char src[]) {
     int i = 0;
     while (src[i] != '\0') {
         if (src[i] >= 'A' && src[i] <= 'Z') {
@@ -24,7 +20,7 @@ void keHurufKecil(char *dest, const char *src) {
 }
 
 // Pengganti strcpy() dari <string.h>
-void salinString(char *dest, const char *src) {
+void salinString(char dest[], char src[]) {
     int i = 0;
     while (src[i] != '\0') {
         dest[i] = src[i];
@@ -34,7 +30,7 @@ void salinString(char *dest, const char *src) {
 }
 
 // Pengganti strcmp() dari <string.h>
-int bandingkanString(const char *s1, const char *s2) {
+int bandingkanString(char s1[], char s2[]) {
     int i = 0;
     while (s1[i] != '\0' && s2[i] != '\0') {
         if (s1[i] != s2[i]) {
@@ -46,7 +42,7 @@ int bandingkanString(const char *s1, const char *s2) {
 }
 
 // Pengganti strstr() dari <string.h> untuk mencari potongan kata
-int mengandungKata(const char *teks, const char *kata) {
+int mengandungKata(char teks[], char kata[]) {
     if (kata[0] == '\0') return 1;
     for (int i = 0; teks[i] != '\0'; i++) {
         int j = 0;
@@ -69,7 +65,7 @@ void simpanKeFile() {
     }
 
     for (int i = 0; i < jumlahData; i++) {
-        fprintf(file, "%s|%d\n", daftar[i].genre, daftar[i].terjual);
+        fprintf(file, "%s|%d\n", genre[i], terjual[i]);
     }
 
     fclose(file);
@@ -86,7 +82,7 @@ void muatDariFile() {
 
     jumlahData = 0;
     while (jumlahData < 100 && 
-           fscanf(file, " %49[^|]|%d\n", daftar[jumlahData].genre, &daftar[jumlahData].terjual) == 2) {
+           fscanf(file, " %49[^|]|%d\n", genre[jumlahData], &terjual[jumlahData]) == 2) {
         jumlahData++;
     }
 
@@ -111,13 +107,13 @@ void tambahData() {
     char cariKecil[50], dataKecil[50];
     keHurufKecil(cariKecil, inputGenre);
     for (int i = 0; i < jumlahData; i++) {
-        keHurufKecil(dataKecil, daftar[i].genre);
+        keHurufKecil(dataKecil, genre[i]);
         if (bandingkanString(cariKecil, dataKecil) == 0) {
-            printf("[Info] Genre '%s' sudah ada dengan penjualan %d.\n", daftar[i].genre, daftar[i].terjual);
+            printf("[Info] Genre '%s' sudah ada dengan penjualan %d.\n", genre[i], terjual[i]);
             printf("Masukkan tambahan penjualan untuk digabungkan: ");
             scanf("%d", &inputJumlah);
-            daftar[i].terjual += inputJumlah;
-            printf("[Sukses] Total penjualan '%s' sekarang menjadi %d.\n", daftar[i].genre, daftar[i].terjual);
+            terjual[i] += inputJumlah;
+            printf("[Sukses] Total penjualan '%s' sekarang menjadi %d.\n", genre[i], terjual[i]);
             return;
         }
     }
@@ -125,8 +121,8 @@ void tambahData() {
     printf("Masukkan jumlah buku terjual: ");
     scanf("%d", &inputJumlah);
 
-    salinString(daftar[jumlahData].genre, inputGenre);
-    daftar[jumlahData].terjual = inputJumlah;
+    salinString(genre[jumlahData], inputGenre);
+    terjual[jumlahData] = inputJumlah;
     jumlahData++;
 
     printf("[Sukses] Data genre '%s' berhasil ditambahkan.\n", inputGenre);
@@ -143,7 +139,7 @@ void tampilkanData() {
     printf("No. | %-25s | %s\n", "Genre Buku", "Terjual");
     printf("----------------------------------------------\n");
     for (int i = 0; i < jumlahData; i++) {
-        printf("%-3d | %-25s | %d buku\n", i + 1, daftar[i].genre, daftar[i].terjual);
+        printf("%-3d | %-25s | %d buku\n", i + 1, genre[i], terjual[i]);
     }
     printf("==============================================\n");
 }
@@ -163,10 +159,10 @@ void cariData() {
     int ditemukan = 0;
     printf("\n--- Hasil Pencarian ---\n");
     for (int i = 0; i < jumlahData; i++) {
-        keHurufKecil(tempGenre, daftar[i].genre);
+        keHurufKecil(tempGenre, genre[i]);
         if (mengandungKata(tempGenre, keywordKecil)) {
             printf("- Genre: %s | Terjual: %d buku (Indeks ke-%d)\n", 
-                   daftar[i].genre, daftar[i].terjual, i + 1);
+                   genre[i], terjual[i], i + 1);
             ditemukan = 1;
         }
     }
@@ -194,17 +190,17 @@ void ubahData() {
     }
 
     int idx = nomor - 1;
-    printf("Data saat ini -> Genre: %s | Terjual: %d\n", daftar[idx].genre, daftar[idx].terjual);
+    printf("Data saat ini -> Genre: %s | Terjual: %d\n", genre[idx], terjual[idx]);
 
     printf("Masukkan nama genre baru: ");
-    scanf(" %49[^\n]", daftar[idx].genre);
+    scanf(" %49[^\n]", genre[idx]);
     printf("Masukkan jumlah penjualan baru: ");
-    scanf("%d", &daftar[idx].terjual);
+    scanf("%d", &terjual[idx]);
 
     printf("[Sukses] Data nomor %d berhasil diperbarui!\n", nomor);
 }
 
-// 7. Fungsi Sorting (Bubble Sort berdasarkan jumlah penjualan)
+// 7. Fungsi Sorting (Insertion Sort berdasarkan jumlah penjualan)
 void urutkanData() {
     if (jumlahData < 2) {
         printf("[Info] Data terlalu sedikit untuk diurutkan.\n");
@@ -218,24 +214,33 @@ void urutkanData() {
     printf("Pilihan: ");
     scanf("%d", &pilihan);
 
-    for (int i = 0; i < jumlahData - 1; i++) {
-        for (int j = 0; j < jumlahData - i - 1; j++) {
-            int kondisiTukar = 0;
-            if (pilihan == 1 && daftar[j].terjual < daftar[j + 1].terjual) {
-                kondisiTukar = 1;
-            } else if (pilihan == 2 && daftar[j].terjual > daftar[j + 1].terjual) {
-                kondisiTukar = 1;
-            }
-
-            if (kondisiTukar) {
-                PenjualanBuku temp = daftar[j];
-                daftar[j] = daftar[j + 1];
-                daftar[j + 1] = temp;
-            }
-        }
+    if (pilihan != 1 && pilihan != 2) {
+        printf("[Error] Pilihan tidak valid!\n");
+        return;
     }
 
-    printf("[Sukses] Data berhasil diurutkan!\n");
+    // Algoritma Insertion Sort
+    for (int i = 1; i < jumlahData; i++) {
+        int keyTerjual = terjual[i];
+        char keyGenre[50];
+        salinString(keyGenre, genre[i]);
+
+        int j = i - 1;
+
+        // Geser elemen ke kanan selama belum menemukan posisi sisip yang tepat
+        while (j >= 0 && ((pilihan == 1 && terjual[j] < keyTerjual) || 
+                          (pilihan == 2 && terjual[j] > keyTerjual))) {
+            terjual[j + 1] = terjual[j];
+            salinString(genre[j + 1], genre[j]);
+            j--;
+        }
+
+        // Sisipkan elemen pada posisi yang sesuai
+        terjual[j + 1] = keyTerjual;
+        salinString(genre[j + 1], keyGenre);
+    }
+
+    printf("[Sukses] Data berhasil diurutkan dengan Insertion Sort!\n");
     tampilkanData();
 }
 
@@ -247,10 +252,10 @@ void tampilkanGenreTren() {
     }
 
     // Mencari nilai penjualan tertinggi
-    int maxTerjual = daftar[0].terjual;
+    int maxTerjual = terjual[0];
     for (int i = 1; i < jumlahData; i++) {
-        if (daftar[i].terjual > maxTerjual) {
-            maxTerjual = daftar[i].terjual;
+        if (terjual[i] > maxTerjual) {
+            maxTerjual = terjual[i];
         }
     }
 
@@ -263,8 +268,8 @@ void tampilkanGenreTren() {
     printf("       GENRE YANG SEDANG TREN SAAT INI\n");
     printf("----------------------------------------------\n");
     for (int i = 0; i < jumlahData; i++) {
-        if (daftar[i].terjual == maxTerjual) {
-            printf(" * %-25s (%d buku terjual)\n", daftar[i].genre, daftar[i].terjual);
+        if (terjual[i] == maxTerjual) {
+            printf(" * %-25s (%d buku terjual)\n", genre[i], terjual[i]);
         }
     }
     printf("==============================================\n");
